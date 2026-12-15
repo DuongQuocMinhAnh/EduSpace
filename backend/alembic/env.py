@@ -5,33 +5,27 @@ from pathlib import Path
 from alembic import context
 from sqlalchemy import engine_from_config, pool
 
-# Add the backend/ directory to sys.path so that the application package can be
-# imported regardless of the current working directory.
+# Thêm thư mục backend/ vào sys.path để import được package app.*
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
 from app.core.config import get_settings  # noqa: E402
 from app.infrastructure.db.base import Base  # noqa: E402
-import app.infrastructure.db.models  # noqa: E402,F401  (register models on Base.metadata)
+import app.infrastructure.db.models  # noqa: E402,F401  (nạp các ORM model vào Base.metadata)
 
-# this is the Alembic Config object, which provides
-# access to the values within the .ini file in use.
 config = context.config
 
-# Interpret the config file for Python logging.
-# This line sets up loggers basically.
+# Cấu hình logging theo file alembic.ini
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
 settings = get_settings()
 
-# Set the SQLAlchemy URL from the application settings. Escape "%" as "%%"
-# because the value is interpreted by ConfigParser.
+# Lấy DATABASE_URL từ cấu hình ứng dụng (escape "%" để tránh lỗi ConfigParser)
 config.set_main_option("sqlalchemy.url", settings.database_url.replace("%", "%%"))
 
-# add your model's MetaData object here
-# for 'autogenerate' support
+# Metadata dùng cho tính năng autogenerate migration
 target_metadata = Base.metadata
 
 

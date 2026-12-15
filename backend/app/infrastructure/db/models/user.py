@@ -8,6 +8,8 @@ from app.infrastructure.db.base import Base
 
 
 class User(Base):
+    """Bảng lưu thông tin tài khoản người dùng."""
+
     __tablename__ = "users"
 
     id: Mapped[uuid.UUID] = mapped_column(

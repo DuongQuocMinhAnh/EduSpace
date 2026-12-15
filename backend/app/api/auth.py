@@ -9,7 +9,11 @@ from app.infrastructure.db.session import get_db
 from app.infrastructure.security.passwords import hash_password, verify_password
 from app.infrastructure.security.tokens import create_access_token
 
+# Nhóm router xử lý đăng ký, đăng nhập và lấy thông tin người dùng hiện tại
 router = APIRouter(prefix="/auth", tags=["auth"])
+
+
+# --- Schema dữ liệu đầu vào / đầu ra (Pydantic) ---
 
 
 class RegisterRequest(BaseModel):
@@ -20,6 +24,7 @@ class RegisterRequest(BaseModel):
     @field_validator("email")
     @classmethod
     def normalize_email(cls, value: EmailStr) -> str:
+        # Chuẩn hóa email về chữ thường để tránh đăng ký trùng
         return value.strip().lower()
 
 
@@ -34,6 +39,8 @@ class LoginRequest(BaseModel):
 
 
 class UserResponse(BaseModel):
+    """Thông tin người dùng trả về client (không bao gồm mật khẩu)."""
+
     id: str
     email: EmailStr
     full_name: str
@@ -44,8 +51,12 @@ class TokenResponse(BaseModel):
     token_type: str = "bearer"
 
 
+# --- Các endpoint xác thực ---
+
+
 @router.post("/register", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
 def register(payload: RegisterRequest, db: Session = Depends(get_db)) -> UserResponse:
+    """Đăng ký tài khoản mới, băm mật khẩu bằng Argon2id và lưu vào DB."""
     existing = db.query(User).filter(User.email == payload.email).first()
     if existing is not None:
         raise HTTPException(
@@ -72,6 +83,7 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)) -> UserRes
 
 @router.post("/login", response_model=TokenResponse)
 def login(payload: LoginRequest, db: Session = Depends(get_db)) -> TokenResponse:
+    """Kiểm tra email/mật khẩu và cấp JWT access token."""
     user = db.query(User).filter(User.email == payload.email).first()
     if user is None or not verify_password(payload.password, user.password_hash):
         raise HTTPException(
@@ -84,4 +96,5 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)) -> TokenResponse
 
 @router.get("/me", response_model=UserResponse)
 def me(current_user: User = Depends(get_current_user)) -> UserResponse:
+    """Trả về thông tin tài khoản đang đăng nhập dựa trên Bearer token."""
     return UserResponse(id=str(current_user.id), email=current_user.email, full_name=current_user.full_name)

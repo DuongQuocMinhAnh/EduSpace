@@ -19,6 +19,7 @@ depends_on: Union[str, Sequence[str], None] = None
 
 
 def upgrade() -> None:
+    # Tạo bảng users và index duy nhất cho cột email
     op.create_table(
         "users",
         sa.Column("id", sa.Uuid(as_uuid=True), primary_key=True, nullable=False),
@@ -36,5 +37,6 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    # Gỡ index và xóa bảng users khi rollback migration
     op.drop_index("ix_users_email", table_name="users")
     op.drop_table("users")

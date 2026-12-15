@@ -8,8 +8,10 @@ from app.infrastructure.db.models import User
 from app.infrastructure.db.session import get_db
 from app.infrastructure.security import tokens
 
+# Đọc Bearer token từ header Authorization
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login")
 
+# Lỗi chuẩn trả về khi token thiếu, sai hoặc hết hạn
 _credentials_error = HTTPException(
     status_code=status.HTTP_401_UNAUTHORIZED,
     detail="Could not validate credentials",
@@ -21,6 +23,7 @@ def get_current_user(
     token: str = Depends(oauth2_scheme),
     db: Session = Depends(get_db),
 ) -> User:
+    """Xác thực Bearer token và trả về người dùng tương ứng trong database."""
     try:
         payload = tokens.decode_access_token(token)
     except (InvalidTokenError, ValueError):
