@@ -18,4 +18,5 @@ def create_access_token(subject: str, expires_minutes: int | None = None) -> str
 def decode_access_token(token: str) -> dict[str, Any]:
     """Giải mã và xác thực chữ ký/hạn dùng của JWT access token."""
     settings = get_settings()
-    return jwt.decode(token, settings.jwt_secret, algorithms=[settings.jwt_algorithm])
+    return jwt.decode(token, settings.jwt_secret, algorithms=[settings.jwt_algorithm],
+                      options={"require": ["exp", "sub"]})

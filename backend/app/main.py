@@ -1,4 +1,6 @@
 from fastapi import FastAPI
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.config import get_settings
@@ -24,8 +26,17 @@ def create_app() -> FastAPI:
             allow_headers=["*"],
         )
 
-    # Đăng ký router xác thực (/auth/*)
-    application.include_router(auth_router)
+    @application.exception_handler(RequestValidationError)
+    async def validation_error(request, exc):
+        # Không trả lại mật khẩu hoặc nội dung request trong lỗi validation.
+        errors = [
+            {key: error[key] for key in ("loc", "msg", "type")}
+            for error in exc.errors()
+        ]
+        return JSONResponse(status_code=422, content={"detail": errors})
+
+    application.include_router(auth_router, prefix="/api/v1")
+    application.include_router(auth_router, include_in_schema=False)
 
     # Endpoint kiểm tra trạng thái sống của server
     @application.get("/health", tags=["health"])
